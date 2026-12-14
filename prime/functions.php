@@ -9,6 +9,11 @@
  * @package Crio
  */
 
+if ( ! defined( 'CRIO_EOL_NOTICE' ) ) {
+	define( 'CRIO_EOL_NOTICE', true );
+	require_once dirname( __FILE__ ) . '/class-crio-eol-notice.php';
+}
+
 require_once get_theme_file_path( 'inc/boldgrid-theme-framework-config/config.php' );
 require_once get_parent_theme_file_path( 'inc/boldgrid-theme-framework/boldgrid-theme-framework.php' );
 
