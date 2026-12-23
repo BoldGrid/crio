@@ -3,11 +3,12 @@
 set -euo pipefail
 
 files=$(unzip -Z1 "$1")
+nonempty=$(unzip -l "$1" | awk '$1 > 0 { print $4 }')
 btf=crio/inc/boldgrid-theme-framework
 
 for file in \
 	crio/style.css crio/readme.txt crio/functions.php crio/class-crio-eol-notice.php \
-	crio/css/color-palettes.min.css crio/languages/crio.pot \
+	crio/css/buttons.css crio/css/color-palettes.min.css crio/languages/crio.pot \
 	$btf/boldgrid-theme-framework.php \
 	$btf/assets/js/front-end.min.js $btf/assets/js/customizer/base-controls.min.js \
 	$btf/assets/css/boldgrid-theme-framework.min.css $btf/assets/css/bootstrap/bootstrap.min.css \
@@ -16,8 +17,8 @@ for file in \
 	$btf/includes/partials/hover-colors-only.php \
 	$btf/includes/tgm/class-tgm-plugin-activation.php
 do
-	if ! grep -qxF "$file" <<< "$files"; then
-		echo "Missing from $1: $file" >&2
+	if ! grep -qxF "$file" <<< "$nonempty"; then
+		echo "Missing from $1, or empty: $file" >&2
 		exit 1
 	fi
 done
