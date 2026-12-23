@@ -98,12 +98,12 @@ jobs:
           mkdir report
           check() {
             "$phpcs" -s --standard=PHPCompatibility --runtime-set testVersion 7.4-8.5 --extensions=php \
-              --report-full="report/$1.txt" --report-source "${@:2}" || [ $? -le 2 ]
+              --report-full="report/$1.txt" --report-source "${@:2}"
           }
           echo 'Theme'
           check theme --ignore="*/includes/kirki/*,*/includes/scssphp/*,*/includes/tgm/*" crio
           echo 'Bundled libraries'
-          check libraries $framework/kirki $framework/scssphp $framework/tgm
+          check libraries $framework/kirki $framework/scssphp $framework/tgm || [ $? -le 2 ]
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
