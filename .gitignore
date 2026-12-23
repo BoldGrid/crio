@@ -5,7 +5,6 @@
 node_modules
 bower_components
 /vendor/
-build/config.local.json
 yarn-error.log
 node_modules
 crio.zip

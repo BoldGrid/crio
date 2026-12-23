@@ -14,7 +14,7 @@ page.on( 'response', response => response.status() >= 400 && messages.push( `${ 
 
 const styles = frame => frame.evaluate( () => {
 	const result = [];
-	for ( const element of document.querySelectorAll( 'body, body *' ) ) {
+	for ( const element of document.querySelectorAll( 'html, body, body *' ) ) {
 		if ( [ 'SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE' ].includes( element.tagName ) ) {
 			continue;
 		}

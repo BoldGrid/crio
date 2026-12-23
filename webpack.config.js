@@ -15,7 +15,8 @@ module.exports = {
 	output: {
 		path: path.resolve( __dirname, 'crio/inc/boldgrid-theme-framework' ),
 		filename: './assets/js/[name].min.js',
-		chunkFilename: 'assets/js/[name].chunk.js'
+		chunkFilename: 'assets/js/[name].chunk.js',
+		uniqueName: 'crio'
 	},
 	externals: {
 		jquery: 'jQuery'
