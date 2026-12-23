@@ -87,6 +87,7 @@ jobs:
 
       - name: Check that the end-of-life notice registers
         run: |
+          # shellcheck disable=SC2016
           php -r '
             define( "ABSPATH", "/" );
             function add_action( $hook ) { echo $hook, "\n"; }

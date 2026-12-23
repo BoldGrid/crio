@@ -48,7 +48,7 @@ await page.goto( `${ url }/wp-login.php` );
 await page.fill( '#user_login', 'admin' );
 await page.fill( '#user_pass', process.env.PASSWORD );
 await page.click( '#wp-submit' );
-await page.waitForURL( /wp-admin/ );
+await page.waitForSelector( '#wpadminbar' );
 await page.goto( `${ url }/wp-admin/`, { waitUntil: 'networkidle' } );
 await page.screenshot( { path: `${ out }/${ build }-admin.png` } );
 
