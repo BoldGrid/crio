@@ -285,10 +285,20 @@ export const hovers = () => read( `${modules}/hover.css/css/hover*.css` )
 	.pipe( postcss( [ hoverSelectors( '[classname] > a:not( .button-primary):not( .button-secondary )' ) ] ) )
 	.pipe( gulp.dest( `${cssDest}/hover.css` ) );
 
+/** Drop gradients. The hover stylesheet has them, and their percentages are not valid in a sprintf() template. */
+const removeGradients = root => {
+	root.walkDecls( decl => {
+		if ( /gradient\(/i.test( decl.value ) ) {
+			decl.remove();
+		}
+	} );
+};
+
 // The colors become sprintf() placeholders in a PHP partial.
 export const hoverColors = () => read( `${modules}/hover.css/css/hover.css` )
 	.pipe( postcss( [
 		minifyCss(),
+		removeGradients,
 		colorsOnly( { withoutGrey: false, withoutMonochrome: false, inverse: false } ),
 		hoverSelectors( '[classname]:not( .button-primary):not( .button-secondary ) > a' ),
 		prefixSelector( { prefix: '%1$s' } )
@@ -298,6 +308,9 @@ export const hoverColors = () => read( `${modules}/hover.css/css/hover.css` )
 			.replace( /(?:#fff(?:fff)?|white)\b/gi, '%2$$s' )
 			.replace( /#2098d1\b/gi, '%3$$s' )
 			.replace( /#e1e1e1\b/gi, '%4$$s' );
+		if ( /%(?![1-4]\$s)/.test( template ) ) {
+			throw new Error( 'hover-colors-only.php has a % that sprintf() would read as a placeholder.' );
+		}
 		return `<?php \nreturn '${ template }';`;
 	} ) )
 	.pipe( rename( { suffix: '-colors-only', extname: '.php' } ) )
