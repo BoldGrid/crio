@@ -7,8 +7,8 @@
 
 * **Contributors:** rramo012, timph, jamesros161
 * **Tags:** inspiration,customization,build,create,design
-* **Requires at least:** 4.9
-* **Tested up to:** 7.1
+* **Requires at least:** 5.5
+* **Tested up to:** 7.2
 * **License:** GPL-3.0-or-later
 * **License URI:** https://www.gnu.org/licenses/gpl-3.0-standalone.html
 
@@ -48,6 +48,8 @@ Update the version in `package.json`, `style.css`, `src/boldgrid-theme-framework
 ### 2.22.15 ###
 * Notice: Added a dismissible admin notice that development and support for this theme are ending.
 * Update: Raised minimum PHP version to 7.4. PHP 7.4 through 8.5 are supported.
+* Update: Raised minimum WordPress version to 5.5. Tested up to 7.2.
+* Bug Fix: Added the missing css/buttons.css to the GitHub release zip.
 * Update: Updated the build tools.
 
 ### 2.22.14 ###
