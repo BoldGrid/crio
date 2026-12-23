@@ -36,8 +36,17 @@ for build in old new; do
 	server=$!
 	status=0
 	PASSWORD=$password node "$root/.github/validation/smoke.mjs" $build "$root/smoke" || status=$?
-	kill $server
+	# The workers outlive the main process, so stop them too.
+	kill $(pgrep -P $server) $server
 	wait $server || true
+	for _ in {1..20}; do
+		curl -s -o /dev/null http://127.0.0.1:8080/ || break
+		sleep 0.5
+	done
+	if curl -s -o /dev/null http://127.0.0.1:8080/; then
+		echo 'The PHP server is still running.' >&2
+		exit 1
+	fi
 	cp wp-content/debug.log "$root/smoke/$build-debug.log"
 	echo "PHP messages with the $build theme:"
 	sed -E 's/^\[[^]]*\] //; s#/[^ ]*/wp-content/#wp-content/#g' wp-content/debug.log | grep -E '^PHP ' | sort | uniq -c | sort -rn | tee "$root/smoke/$build-php-messages.txt" || true
