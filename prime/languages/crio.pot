@@ -310,7 +310,7 @@ msgid "Your current version is:"
 msgstr ""
 
 #: crio/inc/boldgrid-theme-framework/includes/class-boldgrid-framework-version-requirements.php:56
-msgid "and this theme requires 5.6.0"
+msgid "and this theme requires 7.4.0"
 msgstr ""
 
 #: crio/inc/boldgrid-theme-framework/includes/class-boldgrid-framework-widgets.php:140
