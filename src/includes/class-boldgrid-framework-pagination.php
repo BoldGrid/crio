@@ -93,7 +93,7 @@ class BoldGrid_Framework_Pagination {
 			$internal_errors = libxml_use_internal_errors( true );
 
 			// Handle UTF-8, otherwise problems will occur with UTF-8 characters.
-			$dom->loadHTML( htmlspecialchars_decode( htmlentities( $output, ENT_COMPAT, 'UTF-8', false ) ) );
+			$dom->loadHTML( htmlspecialchars_decode( htmlentities( $output, ENT_COMPAT, 'UTF-8', false ), ENT_COMPAT ) );
 
 			libxml_use_internal_errors( $internal_errors );
 

@@ -1,14 +1,14 @@
 # Crio #
 
-[![Build Status](https://api.travis-ci.org/BoldGrid/crio.svg?branch=master)](https://travis-ci.org/BoldGrid/crio)
+[![CI](https://github.com/BoldGrid/crio/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/BoldGrid/crio/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-GPL--3.0%2B-orange.svg)](https://raw.githubusercontent.com/BoldGrid/boldgrid-theme-framework/master/LICENSE)
-[![PHP Version](https://img.shields.io/badge/PHP-5.6%2B-blue.svg)](https://php.net)
+[![PHP Version](https://img.shields.io/badge/PHP-7.4%2B-blue.svg)](https://php.net)
 [![Code Climate](https://codeclimate.com/github/BoldGrid/crio/badges/gpa.svg)](https://codeclimate.com/github/BoldGrid/crio)
 
 * **Contributors:** rramo012, timph, jamesros161
 * **Tags:** inspiration,customization,build,create,design
-* **Requires at least:** 4.9
-* **Tested up to:** 6.7
+* **Requires at least:** 5.5
+* **Tested up to:** 7.2
 * **License:** GPL-3.0-or-later
 * **License URI:** https://www.gnu.org/licenses/gpl-3.0-standalone.html
 
@@ -35,11 +35,31 @@ Crio is a WordPress SuperTheme that allows front-end designers, developers and o
 
 2. cd into the `wp-content/crio` directory.
 
-3. Run the `yarn` and `yarn build` commands.
+3. Use the Node.js version in `.nvmrc` and Yarn 1, then run the `yarn` and `yarn build` commands.
 
 4. Run the `yarn link-theme` command to symlink your dev build directory to your WordPress installation's `wp-content/themes/crio` directory.
 
+## Releasing ##
+
+Update the version in `package.json`, `style.css`, `src/boldgrid-theme-framework.php` and `readme.txt`, and add a changelog entry to `readme.txt`. Then push a tag with the same version, such as `2.22.15`. GitHub Actions builds `crio.zip` and publishes it to GitHub Releases.
+
 ## Changelog ##
+
+### 2.22.15 ###
+* Notice: Added a dismissible admin notice that development and support for this theme are ending.
+* Update: Raised minimum PHP version to 7.4. PHP 7.4 through 8.5 are supported.
+* Update: Raised minimum WordPress version to 5.5. Tested up to 7.2.
+* Bug Fix: Added the missing css/buttons.css to the GitHub release zip.
+* Update: Updated the build tools.
+
+### 2.22.14 ###
+* Update: Bump version to 2.22.14 -- Tested up to 7.1
+
+### 2.22.13 ###
+* Update: Fix broken rendering on WordPress 6.9.2+
+
+### 2.22.12 ###
+* Update: Bump version to 2.22.12 -- Tested up to 6.9
 
 ### 2.22.11 ###
 * Update: Updated Woocomerce Templates [#147](https://github.com/BoldGrid/crio/issues/147)

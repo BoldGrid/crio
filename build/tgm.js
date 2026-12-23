@@ -1,110 +1,30 @@
 const
-	chalk = require( 'chalk' ),
-	repo = require( './modules/github-request' ),
-	mkdirp = require( 'mkdirp' ),
 	fs = require( 'fs' ),
 	path = require( 'path' ),
 
 	options = {
 		slug: 'crio',
-		prefix: 'crio',
 		addonName: 'Crio',
 		addonType: 'parent-theme',
 		publishType: 'wporg',
-		installPath: path.join( path.resolve( './crio/inc/boldgrid-theme-framework/includes' ), 'tgm' ),
-		files: [ 'class-tgm-plugin-activation.php', 'LICENSE.md' ],
-		calls: {
-			latestVersion: {
-				host: 'api.github.com',
-				path: '/repos/TGMPA/TGM-Plugin-Activation/releases/latest',
-				post: 443,
-				method: 'GET',
-				headers: {
-					'Content-Type': 'application/json',
-					'user-agent': 'node.js'
-				}
-			},
-			getFile: {
-				host: 'raw.githubusercontent.com',
-				method: 'GET',
-				headers: {
-					'Content-Type': 'text/html',
-					'user-agent': 'node.js'
-				}
-			}
-		}
+		source: path.dirname( require.resolve( 'TGM-Plugin-Activation/class-tgm-plugin-activation.php' ) ),
+		installPath: path.resolve( './crio/inc/boldgrid-theme-framework/includes/tgm' ),
+		files: [ 'class-tgm-plugin-activation.php', 'LICENSE.md' ]
 	};
 
-let errorCount = 0,
-	finished = 0;
+fs.mkdirSync( options.installPath, { recursive: true } );
 
-console.log( chalk.cyanBright( '\nInstalling TGM Plugin Activation Library...\n' ) );
-repo.setOptions( options.calls.latestVersion );
-repo.getData( ( status, response ) => {
-	if ( 200 === status ) {
-		console.log( chalk`{blue   🛈}  {blue Latest Version:} {bold ${response.tag_name}}\n` );
-		options.files.map( file => {
-			getFile( response.tag_name, file );
-		} );
-	} else {
-		errorMsg( 'Unable to retrieve latest version information from github!', status, response.message );
+options.files.forEach( file => {
+	let content = fs.readFileSync( path.join( options.source, file ), 'utf8' );
+
+	if ( file.endsWith( '.php' ) ) {
+		content = updateContent( content );
 	}
+
+	content = content.replace( /^\s*$(?:\r\n?|\n)/gm, '\n' );
+	fs.writeFileSync( path.join( options.installPath, file ), content );
+	console.log( `Installed TGM Plugin Activation file: ${file}` );
 } );
-
-function getFile( tag, file ) {
-	let url = { path: '/TGMPA/TGM-Plugin-Activation/' + tag + '/' + file };
-	repo.setOptions( Object.assign( options.calls.getFile, url ) );
-	repo.getData( ( status, response ) => {
-		if ( 200 === status ) {
-			if ( url.path.includes( '.php' ) ) {
-				response = updateContent( response );
-			}
-			writeFile( response, file );
-		} else {
-			errorMsg( 'Unable to retrieve file: ' + file, status, response.message );
-		}
-	} );
-}
-
-function writeFile( content, file ) {
-	let fileName = file;
-	file = options.installPath + path.sep + file;
-
-	mkdirp( options.installPath, err => {
-		if ( err ) {
-			console.error( err );
-		} else {
-			content = content.replace( /^\s*$(?:\r\n?|\n)/gm, '\n' );
-			fs.writeFile( file, content, function( err ) {
-				if ( err ) throw err;
-				console.log( chalk`{greenBright   ✓  Installed file:} ${fileName}` );
-				updateCounter();
-			} );
-		}
-	} );
-}
-
-function updateCounter() {
-	finished++;
-	if ( options.files.length == finished ) {
-		if ( ! errorCount ) {
-			console.log( chalk.greenBright( '\nSuccessfully Installed TGM Plugin Activation Library!\n' ) );
-		} else {
-			let s = errorCount > 1 ? 's' : '';
-			let is = '' === s ? 'is' : 'are';
-			console.log( chalk`
-{red Installation of TGM Plugin Activation Library Failed! }
- - There ${is} {bold ${errorCount} error${s}} marked above.\n` );
-		}
-	}
-}
-
-function errorMsg( reason, status, error ) {
-	if ( error ) console.log( error );
-	errorCount++;
-	console.log( chalk`  {bgRed.white.bold.dim   error  } ${status}: ${reason}` );
-	updateCounter();
-}
 
 function updateContent( content ) {
 	if ( 'other' !== options.publishType && ( 'parent-theme' === options.addonType || 'child-theme' === options.addonType ) ) {

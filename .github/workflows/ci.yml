@@ -1,0 +1,124 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  workflows:
+    name: Lint workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      ACTIONLINT_VERSION: 1.7.12
+      ACTIONLINT_SHA256: 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run actionlint
+        run: |
+          file="actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          curl -fsSLO "https://github.com/rhysd/actionlint/releases/download/v$ACTIONLINT_VERSION/$file"
+          echo "$ACTIONLINT_SHA256  $file" | sha256sum --check
+          tar -xzf "$file" actionlint
+          ./actionlint -color
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/build
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: crio
+          path: |
+            crio.zip
+            release-notes.md
+          if-no-files-found: error
+          retention-days: 14
+
+  php-lint:
+    name: PHP lint (${{ matrix.php }})
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        php: [ '7.4', '8.2', '8.5' ]
+    steps:
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: crio
+
+      - name: Lint the PHP in the zip
+        run: |
+          unzip -q crio.zip
+          status=0
+          find crio -name '*.php' -print0 |
+            xargs -0 -n 1 -P 2 php -d error_reporting=-1 -d display_errors=stderr -d log_errors=0 -l > /dev/null 2> messages.txt || status=$?
+          sort -u messages.txt
+          # Deprecations do not change the exit status of php -l.
+          [ "$status" -eq 0 ] && [ ! -s messages.txt ]
+
+      - name: Check that the end-of-life notice registers
+        run: |
+          # shellcheck disable=SC2016
+          php -r '
+            define( "ABSPATH", "/" );
+            function add_action( $hook ) { echo $hook, "\n"; }
+            require "crio/class-crio-eol-notice.php";
+          ' | grep -x admin_notices
+
+  # Reports the existing violations. Only fails when PHP_CodeSniffer cannot run.
+  phpcs:
+    name: PHP_CodeSniffer (report only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer
+
+      - name: Install WordPress Coding Standards
+        run: |
+          composer global config allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
+          composer global require --no-interaction 'wp-coding-standards/wpcs:^3.0'
+
+      - name: Run PHP_CodeSniffer
+        run: |
+          status=0
+          "$(composer global config bin-dir --absolute --quiet)/phpcs" -s --report=summary --report-source \
+            --standard=phpcs.ruleset.xml --extensions=php \
+            --ignore='*/wp_bootstrap_navwalker.php,*/woocommerce/*' src prime || status=$?
+          # 1 and 2 mean that violations were found.
+          [ "$status" -le 2 ]

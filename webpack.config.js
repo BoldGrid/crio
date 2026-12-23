@@ -1,51 +1,39 @@
-const webpack = require( 'webpack' );
-const FriendlyErrors = require( 'friendly-errors-webpack-plugin' );
 const path = require( 'path' );
-const src = path.resolve( __dirname, 'src' );
+const webpack = require( 'webpack' );
 const MiniCssExtractPlugin = require( 'mini-css-extract-plugin' );
-const requireDesired = require( './build/modules/require-desired.js' );
-const merge = require( 'webpack-merge' );
-const localConfig = merge( requireDesired( `${__dirname}/build/config` ), requireDesired( `${__dirname}/build/config.local` ) );
-const RuntimePath = require( 'webpack-runtime-public-path-plugin' );
 
-if ( 'development' === localConfig.mode ) {
-	process.env.NODE_ENV = 'development';
-}
+const publicPath = path.resolve( __dirname, 'build/public-path.js' );
 
-const webpackConfig = merge( {
-	mode: process.env.NODE_ENV || 'production',
-	context: src,
+module.exports = {
+	mode: 'production',
+	context: path.resolve( __dirname, 'src' ),
+	entry: {
+		'customizer/customizer': [ publicPath, './assets/js/customizer/customizer.js' ],
+		'customizer/base-controls': [ publicPath, './assets/js/customizer/base-controls.js' ],
+		'front-end': [ publicPath, './assets/js/front-end.js' ]
+	},
 	output: {
 		path: path.resolve( __dirname, 'crio/inc/boldgrid-theme-framework' ),
-		publicPath: '/wp-content/themes/crio/inc/boldgrid-theme-framework/'
+		filename: './assets/js/[name].min.js',
+		chunkFilename: 'assets/js/[name].chunk.js',
+		uniqueName: 'crio'
 	},
-	devServer: {
-		publicPath: '/wp-content/themes/crio/inc/boldgrid-theme-framework/',
-		contentBase: '/wp-content/themes/crio/inc/boldgrid-theme-framework/',
-		historyApiFallback: true,
-		quiet: true,
-		port: 4009,
-		overlay: {
-			errors: true,
-			warnings: true
-		}
+	externals: {
+		jquery: 'jQuery'
+	},
+	devtool: false,
+	performance: {
+		hints: false
 	},
 	module: {
 		rules: [
 			{
-				test: /\.ejs$/,
-				loader: 'ejs-loader'
-			},
-			{
 				test: /\.html$/,
-				use: [
-					{
-						loader: 'html-loader',
-						options: {
-							minimize: true
-						}
-					}
-				]
+				loader: 'html-loader',
+				options: {
+					esModule: false,
+					sources: false
+				}
 			},
 			{
 				test: /\.svg$/,
@@ -56,42 +44,30 @@ const webpackConfig = merge( {
 				use: [
 					MiniCssExtractPlugin.loader,
 					'css-loader',
-
-					// 'postcss-loader',
 					{
 						loader: 'sass-loader',
 						options: {
-							includePaths: [
-								path.resolve( __dirname, 'node_modules' )
-							]
+							sassOptions: {
+								loadPaths: [ path.resolve( __dirname, 'node_modules' ) ],
+								quietDeps: true,
+								silenceDeprecations: [ 'import' ]
+							}
 						}
 					}
 				]
 			},
 			{
 				test: /\.js$/,
-				use: {
-					loader: 'babel-loader',
-					options: {
-						presets: [ '@babel/preset-env' ]
-					}
-				}
-			},
-			{
-				test: /\.js$/,
-				enforce: 'pre',
-				exclude: /node_modules/,
-				loader: 'eslint-loader',
+				exclude: /node_modules[\\/](?:@babel|core-js)[\\/]/,
+				loader: 'babel-loader',
 				options: {
-					emitWarning: true
+					sourceType: 'unambiguous',
+					presets: [ '@babel/preset-env' ]
 				}
 			}
 		]
 	},
 	plugins: [
-		new RuntimePath( {
-			runtimePublicPath: 'BGTFW.assets.path'
-		} ),
 		new MiniCssExtractPlugin( {
 			filename: './assets/css/[name]-bundle.min.css'
 		} ),
@@ -99,9 +75,6 @@ const webpackConfig = merge( {
 			$: 'jquery',
 			jQuery: 'jquery',
 			'window.jQuery': 'jquery'
-		} ),
-		new FriendlyErrors()
+		} )
 	]
-}, localConfig );
-
-module.exports = webpackConfig;
+};

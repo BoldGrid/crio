@@ -1,61 +1,34 @@
-const archiver = require( 'archiver' ),
-	fs = require( 'fs' ),
+const fs = require( 'fs' ),
 	path = require( 'path' ),
-	chalk = require( 'chalk' ),
-	pkgDir = require( 'pkg-dir' );
+	{ pipeline } = require( 'stream/promises' ),
+	{ ZipArchive } = require( 'archiver' );
 
 /**
- * @param {Object} options Module Options
+ * Create a zip in the root of the repository.
+ *
+ * @param {Object} options                 Module options.
+ * @param {String} options.name            Name of the zip, without the extension.
+ * @param {String} options.sourceDirectory Directory to add, relative to the root of the repository.
  *
  * @returns {Promise}
  */
-module.exports = ( options ) => {
+module.exports = async( { name, sourceDirectory } ) => {
+	const root = path.resolve( __dirname, '../..' ),
+		source = path.join( root, sourceDirectory ),
+		file = path.join( root, `${name}.zip` );
 
-	let opts = Object.assign( {
-		sourceDirectory: null,
-		path: __dirname,
-		name: 'build',
-		extension: 'auto',
-		archiver: {
-			format: 'zip',
-			options: {
-				zlib: {
-					level: 9
-				}
-			}
-		},
-	}, options );
-
-	if ( opts.path === __dirname ) {
-		opts.path = pkgDir.sync( __dirname );
-	} else {
-		opts.path = path.join( opts.path, '..' );
+	if ( ! fs.existsSync( path.join( source, 'style.css' ) ) ) {
+		throw new Error( `${source} is not a built theme. Run "yarn build" first.` );
 	}
 
-	if ( 'auto' === opts.extension ) {
-		opts.extension = 'zip' === opts.archiver.format ? '.zip' : '.tar.gz';
-	}
+	const archive = new ZipArchive( { zlib: { level: 9 } } );
+	archive.on( 'warning', err => archive.destroy( err ) );
+	archive.directory( source, sourceDirectory );
 
-	console.log( chalk`{magenta Building archive:} ${ opts.name }${ opts.extension }...` );
+	await Promise.all( [
+		pipeline( archive, fs.createWriteStream( file ) ),
+		archive.finalize()
+	] );
 
-	const archive = archiver( opts.archiver.format, opts.archiver.options ),
-		stream = fs.createWriteStream( opts.path + path.sep + opts.name + opts.extension );
-
-	return new Promise( ( resolve, reject ) => {
-		archive.directory( opts.sourceDirectory, opts.sourceDirectory )
-			.on( 'error', err => {
-				console.log( "\n" + chalk.red.bold( `✖  Unable to build ${ opts.name }${ opts.extension }!\n` ) );
-				reject( err )
-			} )
-			.pipe( stream );
-
-		stream.on( 'close', () => {
-			console.log( "\n" + chalk`{green.bold  ✔  Successfully built ${ opts.name }${ opts.extension }!}\n` );
-			console.log( '    File located in: ' );
-			console.log( '    ' + chalk.reset.underline( opts.path ) + "\n" );
-			resolve();
-		} );
-
-		archive.finalize();
-	} );
+	console.log( `Built ${file}` );
 };

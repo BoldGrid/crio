@@ -1,10 +1,6 @@
 const fs = require( 'fs' ),
-	path = require( 'path' ),
-	engine = require( 'php-parser' ),
-	glob = require( 'glob' ),
-	chalk = require( 'chalk' ),
-	table = require('text-table'),
-	moment = require( 'moment' );
+	{ styleText } = require( 'util' ),
+	engine = require( 'php-parser' );
 
 module.exports = ( pattern = '**/*.php', config = {} ) => {
 	const options = Object.assign( {
@@ -41,24 +37,12 @@ module.exports = ( pattern = '**/*.php', config = {} ) => {
 			encoding: 'utf-8',
 			flag: 'r'
 		},
-		glob: {
-			absolute: true
-		},
-		force: false,
-		logfile: {
-			create: false,
-			path: __dirname,
-			format: {
-				prefix: 'wp-textdomain-',
-				timestamp: 'YYYYMMDD-HHmmss',
-				suffix: false
-			}
-		}
+		force: false
 	}, config );
 
-	console.log( chalk.magenta( 'Linting textdomains...' ) );
+	console.log( styleText( 'magenta', 'Linting textdomains...' ) );
 
-	const files = glob.sync( pattern, options.glob );
+	const files = fs.globSync( pattern ).sort();
 
 	if ( ! options.domain ) {
 		throw new Error( options.domain );
@@ -76,7 +60,6 @@ module.exports = ( pattern = '**/*.php', config = {} ) => {
 
 	let errorCount = 0,
 		errors = [];
-		allErrors = {};
 
 	files.forEach( _file => {
 		let modifiedContent = '';
@@ -192,87 +175,43 @@ module.exports = ( pattern = '**/*.php', config = {} ) => {
 		//Output errors
 		if ( errors.length > 0 ) {
 
-			console.log( "\n" + chalk.underline( _file ) );
+			console.log( "\n" + styleText( 'underline', _file ) );
 
-			var rows = [], error_line, func, message;
+			let message;
 
-			for ( i = 0; i < errors.length; i++ ) {
-
-				error_line = chalk`{yellow L${errors[ i ].line}}`;
-				func = chalk.cyan( errors[ i ].name );
-
-				if ( ! errors[ i ].domain ) {
-					message = chalk.red( 'Missing text domain' );
-
-				} else if ( errors[ i ].domain === -1 ) {
-					message = chalk.red( 'Variable used in domain argument' );
-
-				} else{
-					message = chalk`{red Incorrect text domain used:} {reset.bold '${ errors[ i ].domain }'}`;
+			errors.forEach( error => {
+				if ( ! error.domain ) {
+					message = 'Missing text domain';
+				} else if ( error.domain === -1 ) {
+					message = 'Variable used in domain argument';
+				} else {
+					message = `Incorrect text domain used: '${ error.domain }'`;
 				}
 
-				rows.push( [ error_line, func, message ] );
+				console.log( `  L${ error.line }  ${ error.name }  ${ styleText( 'red', message ) }` );
 				errorCount++;
-			}
-
-			console.log( table( rows ) );
+			} );
 
 			if ( options.fix ){
 				fs.writeFileSync( _file, modifiedContent );
-				console.log( chalk.bold( `${_file} corrected.` ) );
+				console.log( styleText( 'bold', `${_file} corrected.` ) );
 			}
 		}
-
-		allErrors[ _file ] = errors;
 
 		//Reset errors
 		errors = [];
 	} );
 
 
-	if ( options.logFile ) {
-		fs.writeFileSync( getLogFile(), JSON.stringify( allErrors ) );
-	}
-
 	if ( errorCount > 0 && ! options.force ) {
-		console.log( "\n" + chalk.yellow.bold( errorCount + ' issue' + ( errorCount === 1 ? '' : 's' ) ) );
+		console.log( "\n" + styleText( [ 'yellow', 'bold' ], errorCount + ' issue' + ( errorCount === 1 ? '' : 's' ) ) );
 		process.exitCode = 0;
 	} else if ( errorCount > 0 ) {
-		console.log( "\n" + chalk.red.bold( '✖  ' + errorCount + ' issue' + ( errorCount === 1 ? '' : 's' ) ) );
+		console.log( "\n" + styleText( [ 'red', 'bold' ], '✖  ' + errorCount + ' issue' + ( errorCount === 1 ? '' : 's' ) ) );
 		process.exitCode = 1;
 	} else {
-		console.log( "\n" + chalk.green.bold( '✔  No issues found!') + "\n" );
+		console.log( "\n" + styleText( [ 'green', 'bold' ], '✔  No issues found!') + "\n" );
 		process.exitCode = 0;
-	}
-
-	function getLogFile() {
-		let userPath = '',
-			stamp = {
-				prefix: '',
-				date: '',
-				suffix: '',
-
-			},
-			extension = '.json';
-
-		userPath = options.logfile.path ? options.logfile.path : path.resolve( glob.options.cwd, path.sep );
-
-		stamp.prefix = options.logfile.format.prefix ? options.logfile.format.prefix : '';
-
-		let date = moment().format( options.logfile.format.timestamp );
-		stamp.date = date ? date : '';
-
-		stamp.suffix = options.logfile.format.suffix ? options.logfile.format.suffix : '';
-
-		let file = Object.values( stamp ).join( '' );
-
-		if ( ! file ) {
-			console.log( "\n" + chalk.red.bold( '✖  You must enter a valid filename!' ) );
-			process.exit( 0 );
-		}
-		let str = path.join( userPath, file ) + extension;
-		console.log( str );
-		return str.toString();
 	}
 
 	function parseConfig( keywords ) {

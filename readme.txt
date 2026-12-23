@@ -1,9 +1,9 @@
 === Crio ===
 Contributors: boldgrid, timph, rramo012, bgnicolepaschen, joemoto, imh_brad, jamesros161
 Tags: news, blog, e-commerce, sticky-post, theme-options, threaded-comments, full-width-template, footer-widgets, featured-images, flexible-header, custom-header, custom-logo, custom-background, custom-colors, custom-menu, editor-style, translation-ready, left-sidebar, right-sidebar, grid-layout, one-column, two-columns, three-columns, four-columns
-Requires PHP: 5.6
-Requires at least: 4.8
-Tested up to: 7.1
+Requires PHP: 7.4
+Requires at least: 5.5
+Tested up to: 7.2
 Stable tag: 2.22.15
 License: GPL-3.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-3.0-standalone.html
@@ -29,6 +29,10 @@ This version changes the way the color palette CSS is generated. If you are usin
 
 == 2.22.15 ==
 * Notice: Added a dismissible admin notice that development and support for this theme are ending.
+* Update: Raised minimum PHP version to 7.4. PHP 7.4 through 8.5 are supported.
+* Update: Raised minimum WordPress version to 5.5. Tested up to 7.2.
+* Bug Fix: Added the missing css/buttons.css to the GitHub release zip.
+* Update: Updated the build tools.
 
 == 2.22.14 ==
 * Update: Bump version to 2.22.14 -- Tested up to 7.1
