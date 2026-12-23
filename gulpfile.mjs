@@ -169,7 +169,10 @@ export const phpDeps = () => {
 		read( [
 			`${modules}/scssphp/**/*.php`,
 			`!${modules}/scssphp/{example,tests}/**`
-		] ).pipe( gulp.dest( `${dist}/includes/scssphp` ) ),
+		] )
+			// PHP 8.4 deprecates parameters that are nullable only because their default is null.
+			.pipe( replace( /([(,] ?)((?:callable|[A-Z]\w*) \$\w+ = null)/g, '$1?$2' ) )
+			.pipe( gulp.dest( `${dist}/includes/scssphp` ) ),
 		read( [
 			`${kirki}/**`,
 			`!${kirki}/{assets,tests,docs}`,

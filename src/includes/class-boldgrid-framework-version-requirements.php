@@ -53,7 +53,7 @@ class Boldgrid_Framework_Version_Requirements {
 				<?php esc_html_e( 'You need to update your PHP version to use this theme!', 'crio' ); ?>
 			</p>
 			<p>
-				<?php esc_html_e( 'Your current version is:', 'crio' ) ?> <strong><?php echo esc_html( phpversion() ); ?></strong>, <?php esc_html_e( 'and this theme requires 5.6.0', 'crio' ) ?>
+				<?php esc_html_e( 'Your current version is:', 'crio' ) ?> <strong><?php echo esc_html( phpversion() ); ?></strong>, <?php esc_html_e( 'and this theme requires 7.4.0', 'crio' ) ?>
 			</p>
 		</div>
 		<?php

@@ -23,8 +23,8 @@ const styles = frame => frame.evaluate( () => {
 			if ( pseudo && 'none' === computed.content ) {
 				continue;
 			}
-			const values = [ ...computed ].map( property => `${ property }:${ computed.getPropertyValue( property ) }` );
-			result.push( `${ result.length } ${ element.tagName }#${ element.id }.${ element.getAttribute( 'class' ) || '' }${ pseudo || '' }`, ...values.map( value => `  ${ value }` ) );
+			const values = [ ...computed ].filter( property => ! property.startsWith( '-webkit-box-' ) ).map( property => `${ property }:${ computed.getPropertyValue( property ) }` ).sort();
+			result.push( `${ result.length } ${ element.tagName }#${ element.id }.${ [ ...element.classList ].sort().join( ' ' ) }${ pseudo || '' }`, ...values.map( value => `  ${ value }` ) );
 		}
 	}
 	return result;

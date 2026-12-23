@@ -64,7 +64,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        php: [ '5.6', '8.4' ]
+        php: [ '7.4', '8.2', '8.5' ]
     steps:
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
@@ -78,7 +78,20 @@ jobs:
       - name: Lint the PHP in the zip
         run: |
           unzip -q crio.zip
-          find crio -name '*.php' -print0 | xargs -0 -n 1 -P 2 php -l > /dev/null
+          status=0
+          find crio -name '*.php' -print0 |
+            xargs -0 -n 1 -P 2 php -d error_reporting=-1 -d display_errors=stderr -d log_errors=0 -l > /dev/null 2> messages.txt || status=$?
+          sort -u messages.txt
+          # Deprecations do not change the exit status of php -l.
+          [ "$status" -eq 0 ] && [ ! -s messages.txt ]
+
+      - name: Check that the end-of-life notice registers
+        run: |
+          php -r '
+            define( "ABSPATH", "/" );
+            function add_action( $hook ) { echo $hook, "\n"; }
+            require "crio/class-crio-eol-notice.php";
+          ' | grep -x admin_notices
 
   # Reports the existing violations. Only fails when PHP_CodeSniffer cannot run.
   phpcs:

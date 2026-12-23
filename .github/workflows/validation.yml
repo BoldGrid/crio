@@ -22,17 +22,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       - run: npm install --global yarn@1.22.22
-      - name: Update the lockfile from master
+      - name: Generate a new lockfile
         run: |
           cp yarn.lock committed.lock
-          git show origin/master:yarn.lock > yarn.lock
+          rm yarn.lock
           yarn install --ignore-scripts
-          diff -u committed.lock yarn.lock > lock.diff && echo 'Same as the committed yarn.lock' || wc -l lock.diff
+          diff -u committed.lock yarn.lock > lock.diff || true
+          wc -l lock.diff
       - name: Audit
         run: yarn audit --groups dependencies > audit-runtime.txt; yarn audit > audit-all.txt; tail -n 3 audit-runtime.txt audit-all.txt
         shell: bash {0}
@@ -73,6 +73,43 @@ jobs:
           path: modules-old.txt
           if-no-files-found: error
 
+  php-compatibility:
+    name: PHPCompatibility 7.4 to 8.5
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/build
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer
+      - name: Check
+        run: |
+          composer global config allow-plugins.dealerdirect/phpcodesniffer-composer-installer true
+          composer global config minimum-stability dev
+          composer global config prefer-stable true
+          composer global require --no-interaction 'phpcompatibility/php-compatibility:dev-develop'
+          phpcs="$(composer global config bin-dir --absolute --quiet)/phpcs"
+          framework=crio/inc/boldgrid-theme-framework/includes
+          mkdir report
+          check() {
+            "$phpcs" -s --standard=PHPCompatibility --runtime-set testVersion 7.4-8.5 --extensions=php \
+              --report-full="report/$1.txt" --report-source "${@:2}" || [ $? -le 2 ]
+          }
+          echo 'Theme'
+          check theme --ignore="*/includes/kirki/*,*/includes/scssphp/*,*/includes/tgm/*" crio
+          echo 'Bundled libraries'
+          check libraries $framework/kirki $framework/scssphp $framework/tgm
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: php-compatibility
+          path: report
+
   compare:
     name: Compare with 2.22.14
     needs: baseline-modules
@@ -109,7 +146,11 @@ jobs:
             crio.zip
 
   smoke:
-    name: Smoke test in WordPress
+    name: Smoke test in WordPress (PHP ${{ matrix.php }})
+    strategy:
+      fail-fast: false
+      matrix:
+        php: [ '7.4', '8.5' ]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -119,7 +160,7 @@ jobs:
       - uses: ./.github/actions/build
       - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
-          php-version: '8.3'
+          php-version: ${{ matrix.php }}
           coverage: none
           tools: wp-cli
       - run: npm install --no-save --no-package-lock --prefix .github/validation playwright-core@1
@@ -127,5 +168,5 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: smoke
+          name: smoke-${{ matrix.php }}
           path: smoke
