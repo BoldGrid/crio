@@ -1,0 +1,49 @@
+name: Build theme
+description: Build crio.zip and its release notes. Shared by the CI and release workflows.
+
+inputs:
+  version:
+    description: Version that the files must declare. Defaults to the one in package.json.
+    required: false
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+
+    - name: Check versions
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: node build/verify-version.js "$VERSION"
+
+    - name: Get release notes from the changelog
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        bash build/release-notes.sh "${VERSION:-$(node -p 'require( "./package.json" ).version')}" > release-notes.md
+        cat release-notes.md
+
+    - name: Install Yarn
+      shell: bash
+      run: npm install --global yarn@1.22.22
+
+    - name: Install dependencies
+      shell: bash
+      run: yarn install --frozen-lockfile
+
+    - name: Build
+      shell: bash
+      run: yarn build
+
+    - name: Create zip
+      shell: bash
+      run: yarn script:zip
+
+    - name: Check zip
+      shell: bash
+      run: bash build/check-zip.sh crio.zip

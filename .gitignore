@@ -2,7 +2,6 @@
 .project
 .settings
 .qaconfig.json
-hover1.json
 node_modules
 bower_components
 /vendor/

@@ -1,6 +1,6 @@
 # Crio #
 
-[![Build Status](https://api.travis-ci.org/BoldGrid/crio.svg?branch=master)](https://travis-ci.org/BoldGrid/crio)
+[![CI](https://github.com/BoldGrid/crio/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/BoldGrid/crio/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-GPL--3.0%2B-orange.svg)](https://raw.githubusercontent.com/BoldGrid/boldgrid-theme-framework/master/LICENSE)
 [![PHP Version](https://img.shields.io/badge/PHP-5.6%2B-blue.svg)](https://php.net)
 [![Code Climate](https://codeclimate.com/github/BoldGrid/crio/badges/gpa.svg)](https://codeclimate.com/github/BoldGrid/crio)
@@ -35,9 +35,13 @@ Crio is a WordPress SuperTheme that allows front-end designers, developers and o
 
 2. cd into the `wp-content/crio` directory.
 
-3. Run the `yarn` and `yarn build` commands.
+3. Use the Node.js version in `.nvmrc` and Yarn 1, then run the `yarn` and `yarn build` commands.
 
 4. Run the `yarn link-theme` command to symlink your dev build directory to your WordPress installation's `wp-content/themes/crio` directory.
+
+## Releasing ##
+
+Update the version in `package.json`, `style.css`, `src/boldgrid-theme-framework.php` and `readme.txt`, and add a changelog entry to `readme.txt`. Then push a tag with the same version, such as `2.22.15`. GitHub Actions builds `crio.zip` and publishes it to GitHub Releases.
 
 ## Changelog ##
 
