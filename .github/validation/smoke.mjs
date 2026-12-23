@@ -45,8 +45,10 @@ for ( const [ name, path ] of [ [ 'home', '/' ], [ 'post', '/?p=1' ], [ 'element
 
 await page.setViewportSize( { width: 1280, height: 900 } );
 await page.goto( `${ url }/wp-login.php` );
+await page.waitForTimeout( 1000 ); // The login page moves the focus shortly after it loads.
 await page.fill( '#user_login', 'admin' );
 await page.fill( '#user_pass', process.env.PASSWORD );
+assert.equal( await page.inputValue( '#user_login' ), 'admin' );
 await page.click( '#wp-submit' );
 await page.waitForSelector( '#wpadminbar' );
 await page.goto( `${ url }/wp-admin/`, { waitUntil: 'networkidle' } );
